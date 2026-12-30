@@ -1,0 +1,145 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.700
+In animation and simulation, objects need to interact with a moving body without passing through it.
+
+00:00:05.700 --> 00:00:13.400
+When a hand touches an object, a solver needs to answer two questions: how far is this point from the body, and which way should it move?
+
+00:00:13.400 --> 00:00:19.600
+RigSDF provides both distance and direction directly from the rig, without building a posed mesh at query time.
+
+00:00:20.625 --> 00:00:22.425
+The idea has three parts.
+
+00:00:22.425 --> 00:00:24.525
+First, we start with the rig.
+
+00:00:24.525 --> 00:00:29.425
+Shape and pose condition the field, so there is no need for a posed mesh at inference.
+
+00:00:29.425 --> 00:00:32.225
+Second, the rig generates the supervision.
+
+00:00:32.225 --> 00:00:35.725
+We do not need scans or motion capture training sequences.
+
+00:00:35.725 --> 00:00:41.825
+Third, the field supports contact queries, including distances, gradients, and batched processing.
+
+00:00:41.825 --> 00:00:45.025
+The same architecture works with other skinned rigs too.
+
+00:00:45.025 --> 00:00:47.525
+We train a separate model for each rig.
+
+00:00:48.542 --> 00:00:50.742
+Where does the training data come from?
+
+00:00:50.742 --> 00:00:54.942
+We sample shapes and poses, drawing joint angles within their intervals.
+
+00:00:54.942 --> 00:00:59.542
+For each sample, we pose the rig surface and use it to label signed distances.
+
+00:00:59.542 --> 00:01:02.142
+Those labels train the local part fields.
+
+00:01:02.142 --> 00:01:04.242
+All of this happens offline.
+
+00:01:04.242 --> 00:01:08.142
+At inference, we query the field directly, without a posed mesh.
+
+00:01:08.142 --> 00:01:12.342
+No scans or motion-capture sequences are used as training samples.
+
+00:01:13.375 --> 00:01:16.075
+For each pose, we prepare the field once.
+
+00:01:16.075 --> 00:01:20.675
+Forward kinematics gives us bone frames, and a predictor gives us part boxes.
+
+00:01:20.675 --> 00:01:25.675
+We fold the pose conditioning into the network weights so query points can reuse that work.
+
+00:01:25.675 --> 00:01:31.775
+Each point evaluates only the parts whose boxes contain it, and their predictions blend smoothly near the seams.
+
+00:01:31.775 --> 00:01:36.475
+If the point is outside every box, we fall back to the distance to the nearest box.
+
+00:01:37.500 --> 00:01:41.500
+A surface can look right and still give a contact solver the wrong answer.
+
+00:01:41.500 --> 00:01:44.200
+The surface Chamfer numbers here are quite close.
+
+00:01:44.200 --> 00:01:52.800
+But just off the surface, distance error is lower for RigSDF: 0.517 versus 1.952 millimeters.
+
+00:01:52.800 --> 00:01:55.700
+The gradient also tells the solver which way to move.
+
+00:01:55.700 --> 00:02:05.100
+Its mean angle from the reference direction is 6.35 degrees for RigSDF, compared with 40.07 degrees for VolumetricSMPL.
+
+00:02:05.100 --> 00:02:06.500
+Smaller is better.
+
+00:02:06.500 --> 00:02:09.600
+The slice on the left gives a visual sense of the field.
+
+00:02:09.600 --> 00:02:13.400
+These results summarize one thousand CMU test poses.
+
+00:02:14.417 --> 00:02:16.717
+The other half of the story is cost.
+
+00:02:16.717 --> 00:02:26.417
+On an H100, median device setup takes 0.901 milliseconds per pose, compared with 3.981 for VolumetricSMPL.
+
+00:02:26.417 --> 00:02:29.417
+Queries then reuse the folded weights for that pose.
+
+00:02:29.417 --> 00:02:33.217
+We can also batch multiple poses, each with its own weights.
+
+00:02:33.217 --> 00:02:42.717
+With ten thousand queries per pose, throughput rises from 1,012 poses per second at batch one to 9,261 at batch thirty-two.
+
+00:02:42.717 --> 00:02:47.917
+Setup and query time are separate, and query cost does not grow with triangle count.
+
+00:02:48.917 --> 00:02:51.617
+Let's see how the field follows a changing body.
+
+00:02:51.617 --> 00:02:57.717
+This continuous CMU sequence moves through a range of poses, including a squat, and the field follows the body as it moves.
+
+00:02:57.717 --> 00:03:02.617
+In the second sequence, the pose stays fixed while the first two shape coefficients change.
+
+00:03:02.617 --> 00:03:05.817
+This shows how the field adapts to a different body shape.
+
+00:03:06.833 --> 00:03:11.033
+Finally, the same query interface supports several downstream tasks.
+
+00:03:11.033 --> 00:03:15.633
+First, interlocked fingers resolve their initial millimeter-scale penetration.
+
+00:03:15.633 --> 00:03:20.233
+Next, an unpinned T-shirt drapes with the field as its only body collider.
+
+00:03:20.280 --> 00:03:23.180
+And finally, we see whole-body self-contact.
+
+00:03:24.750 --> 00:03:32.250
+To recap, RigSDF starts from a skinned rig and learns directly from shape and pose, without a posed mesh at inference.
+
+00:03:32.250 --> 00:03:37.850
+The rig itself generates the training supervision, without scans or motion-capture training sequences.
+
+00:03:37.850 --> 00:03:43.150
+The resulting field provides distances and gradients for efficient collision and contact queries.
