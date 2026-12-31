@@ -72,12 +72,12 @@ export const authors = [
   { name: 'Thabo Beeler', affiliationIds: [2] },
 ] as const satisfies readonly Author[];
 
-// Public project locations. The arXiv link is the one value still waiting on
-// the record; the GitHub repository and project-page URL point at the public
-// release. Nothing else in the repository repeats them.
+// Public project locations. The arXiv link points at the public record; the
+// GitHub repository and project-page URL are public too. Nothing else in the
+// repository repeats them.
 export const arxiv = {
   label: 'arXiv',
-  url: 'https://arxiv.org/abs/XXXX.XXXXX',
+  url: 'https://arxiv.org/abs/2612.48117',
 } as const;
 
 export const code = {
